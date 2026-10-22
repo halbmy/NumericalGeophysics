@@ -27,46 +27,71 @@ format:
     transition-speed: fast
     menu:
       side: left
-# jupyter: python3
+# jupyter: pg
 ---
 
 # Introduction
 ![](pics/EMelements.png)
 
+## Why numerical simulation?
+
+
+::: {.callout-note title="Forward modelling"}
+compute physical fields (& thus data) for synthetic experiment
+:::
+
+
+- understand physical fields depending on parameters
+- prediction of hypothetical measurements
+- experimental design (S/N ratio, resolution)
+- main part for inversion
+
+::: {.callout-note title="Inverse modelling"}
+reconstruct physical parameters from measured data
+:::
+
+## The forward task
+
+![Modelling electric & magnetic fields (Rochlitz et al. 2019)](pics/custem/examples.png)
+
+## The inversion
+
+![Data (left) and model (right) from Harz mountains (Nazari et al. 2026)](pics/custem/nazari2026.png)
+
+
 ## Content
 
 0. Introduction
 1. Partial differential equations in geophysics
-2. Finite Differences
+2. Finite Differences in space and time
 1. The Finite element method
 4. Integral equations and Method of Moments
-1. Solving linear systems
 1. The Finite Volume method
-1. High-performance computing
+1. Solving linear systems & High-performance computing
 
 ## Schedule
 
 ::: block
 **Lectures** Thursday, 09:45-11:15, MEI-0150
 
-14 slots: 23.10., 30.10., 06.11., 13.11., 20.11., 27.11., 04.12., 11.12., 18.12., 08.01., 22.01., 28.01., 05.02., 06.02. (15.01. dies)
+14 slots: 22.10., 29.10., 05.11., 12.11., 19.11., (26.11.), 03.12., 10.12., 17.12., 07.01., 21.01., 27.01., 04.02., 11.02. (15.01. dies)
 
 **Exercises** Wednesday, 09:45-11:15, CIP pool MEI1203a
 
-14 slots: 22.10., 29.10., 05.11., 12.11., 26.11., 03.12., 10.12., 17.12., 07.01., 14.01., 21.01., 28.01., 04.02., 11.02. (19.11. holiday)
+14 slots: 21.10., 28.10., 04.11., 11.11., (25.11.), 02.12., 9.12., 16.12., 06.01., 13.01., 20.01., 27.01., 04.02., 11.02. (18.11. holiday)
 
 **Grade:** submitting two reports including codes
 :::
 
-## What should you know already?
+## Where are you (hopefully)?
 
-* Higher mathematics: differential equations, algebra (1.-2. BSc)
+* Higher mathematics: differential equations, algebra (1.-2. BGIP)
 * Experimental and theoretical physics: governing equations
-* Numerics for engineers (2. BSc)
-* Programming (1. BSc), Software development (3. BSc)
+* Numerics for engineers (2. BGIP)
+* Programming (1. BGIP), Software development (3. BGIP)
 * Geophysics: feeling for physical fields & methods
-* Electromagnetics (5. BSc), Theory EM,
-* now: Scientific programming, HPC, seismic imaging
+* Electromagnetics (5. BGIP), +Theory EM (summer term),
+* scientific programming, HPC, seismic imaging
 
 ## Topics to be covered
 
@@ -94,21 +119,24 @@ format:
 
 ## Literature
 
-* Morra (2018): Pythonic Geodynamics - Implementations for fast computing, [frei verfügbar](https://doi.org/10.1007/978-3-319-55682-6), Dive into Python programming
-* Warnick: Numerical Methods for Engineering : [An Introduction Using MATLAB® and Computational Electromagnetics Examples](https://ebookcentral.proquest.com/lib/freiberg-ebooks/detail.action?docID=6468440)
+* Haber (2015): Computational methods geophysical electromagnetics
+* Morra (2018): Pythonic Geodynamics - Implementations for fast computing, frei verfügbar [hier](https://doi.org/10.1007/978-3-319-55682-6), dive into programming
+* Warnick: Numerical Methods for Engineering : An Introduction Using MATLAB® and Computational Electromagnetics Examples [Link](https://ebookcentral.proquest.com/lib/freiberg-ebooks/detail.action?docID=6468440)
 * Igel (2007): [Numerical modelling in geophysics](https://www.geophysik.uni-muenchen.de/~igel/downloads/), [short course](https://www.geophysik.uni-muenchen.de/~igel/nmg-short/)
 * Logg et al. (2011): Automated Solution of Differential Equations by the Finite Element Method: [Link](http://launchpad.net/fenics-book/trunk/final/+download/fenics-book-2011-10-27-final.pdf)
-* Press (2007): [Numerical recipes: the art of scientific computing](https://numerical.recipes/book.html)
-* Haber (2015): Computational methods geophysical electromagnetics
+* Press (2007): Numerical recipes: the art of scientific computing, <https://numerical.recipes/book.html>
+
 
 ## Further links
 
-* [Course notes](https://halbmy.github.io/NumericalGeophysics/)
-* [pyGIMLi](https://pygimli.org): Python Geophysical Inversion and Modelling Library
-* [Homepage of Oskar](https://www.base-fn.de/oscar/) package
-* [Geoscience.XYZ](https://geosci.xyz)
-* Fenics handbook
+* [Course script](https://tubaf-em.github.io/Numerical_Simulation/) on github.io,
+* pyGIMLi: Python Geophysical Inversion and Modelling Library <https://pygimli.org>
+* [Homepage of Oskar](https://base-fn.gitlab.io/oskar/) package
+* [Fenics website](https://fenicsproject.org/) with tutorials
 * [Theory of electromagnetics](https://ruboerner.github.io/ThEM/)
+* [Geoscience.XYZ](https://geosci.xyz)
+
+
 
 
 # Numerical Simulation
@@ -182,7 +210,7 @@ solution $u$: potential, e.g. temperature $T$, gravity or electric potential, hy
 :::
 ::: {.fragment}
 * hyperbolic  $\nabla^2 u - c^2 \frac{\partial^2 u}{\partial t^2}=f$
-  - or $\nabla^2 u - b \frac{\partial u}{\partial t} - c^2 \frac{\partial^2 u}{\partial t^2}=f$
+  ($\nabla^2 u - b \frac{\partial u}{\partial t} - c^2 \frac{\partial^2 u}{\partial t^2}=f$)
 :::
 ::: {.fragment}
 * nonlinear $(\nabla u)^2=s^2$ (Eikonal equation - first arrivals)
@@ -295,13 +323,80 @@ $$ |\grad t| = s = 1/v $$
 :::
 
 # Finite Differences (FD)
-![](pics/finite-difference.png)
+
+::: {.callout-note}
+The finite difference method approximates the differential operators by finite differences
+
+$$\pdv{u}{x}\approx\frac{\Delta u}{\Delta x}$$
+:::
+
+<!-- ![](pics/finite-difference.png) -->
 
 ## Taylor expansion
 
 $$f(x)=f(x_0)+f'(x0)(x-x_0)+f''(x_0)(x-x_0)^2/2+\ldots$$
 
 ![Forward, backward and central difference for 1D FD grid](pics/finite-difference.png)
+
+## Newtonian cooling
+
+a 0D toy problem
+
+the decrease is proportional to its value
+
+$$\pdv{T}{t} = -\frac{T}{\tau} \approx \dv{T}{t}$$
+
+with solution $$ T(t)=T_0 \exp(-t/\tau) $$
+
+## Forward and backward looking
+
+**Forward**
+$$ T_{i+1} = T_i - \frac{dt}{\tau} T_i = T_i (1-\frac{dt}{\tau}) = T_0 (1-\frac{dt}{\tau})^{i+1} $$
+
+
+**Backward**
+
+$$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}}{\tau} $$
+
+$$ T_{i+1} = T_i \frac{1}{1+dt/\tau} $$
+
+## Mixed method
+
+$$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}+T_i}{2\tau} $$
+
+$$ T_{i+1} (1+dt/2\tau) = T_i (1-dt/2\tau) $$
+
+$$ T_{i+1} = T_i \frac{1-dt/2\tau}{1+dt/2\tau} $$
+
+**Task:** simulate Newtonian cooling using all three methods
+
+<!--
+## Numerical comparison
+
+```{python}
+#| eval: true
+#| echo: false
+
+tau = 0.2
+dt = 0.1
+t = np.arange(0, 2.0, dt)
+Ae = np.ones_like(t)
+for i in range(1, len(t)):
+    Ae[i] = Ae[i-1] * (1-dt/tau)
+Ai = np.ones_like(t)
+for i in range(1, len(t)):
+    Ai[i] = Ai[i-1] / (1+dt/tau)
+Am = np.ones_like(t)
+for i in range(1, len(t)):
+    Am[i] = Am[i-1] * (1-dt/tau/2) / (1+dt/tau/2)
+plt.semilogy(t, np.exp(-t/tau), "-", label="analytic")
+plt.plot(t, Ae, "x", label="explicit")
+plt.plot(t, Ai, "+", label="implicit")
+plt.plot(t, Am, "o", label="mixed")
+plt.legend()
+plt.grid()
+```
+ -->
 
 
 ## Poisson equation in 1D

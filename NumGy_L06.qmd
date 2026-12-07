@@ -1,5 +1,5 @@
 ---
-title: "Numerical Simulation Methods in Geophysics, Part 5: Finite Elements"
+title: "Numerical Simulation Methods in Geophysics, Part 6: FE in higher dimensions"
 subtitle: "1. MGPY+MGIN"
 author: "thomas.guenther@geophysik.tu-freiberg.de"
 title-slide-attributes:
@@ -27,158 +27,45 @@ format:
     transition-speed: fast
     menu:
       side: left
-# jupyter: python3
+# jupyter: gy
 ---
 
-## Recap Finite Differences
+# Finite Elements - Recap
 
-* elliptic (Poisson) or parabolic PDE problems
-* replace partial differential operators $\partial$ by finite differences $\Delta$
-* transfer PDE into a matrix-vector equation $\vb A \vb u = \vb b$
-* finite-difference stencil spatial or temporal
-* spatial derivative $\Rightarrow$ system matrix $\vb A$, temporal $\Rightarrow$ identity matrix $\vb I$
-* time-stepping explicit, implicit or mixed (stable & accurate)
-* accuracy depends on discretization & parameter contrast
+* weak formulation of PDF together with shape & test functions
+* integration over modelling domain (proper choice)
+* functions localized in elements, e.g. hat functions in 1D
 
-# The Finite Element Method
-
-## History and background
-
-* [1943] Courant: Variational Method
-* [1956] Turner, Clough, Martin, Topp: Stiffness
-* [1960] Clough: Finite Elements for static elasticity
-* [1970-80] extension to structural, thermic and fluid dynamics
-* [1990] computational improvements
-* now main method for almost all PDE types
-
-Geophysics: Poisson equation in 1970s, revival in 1990s and predominant from 2000s up to now
-
-## Variational formulation of Poisson equation
-
-$$ -\div a \grad u = f $$
-
-::: {.fragment}
-Multiplication with test function $w$ and integration $\Rightarrow$ weak form
-
-$$ -\int_\Omega w \div a \grad u \dd\Omega = \int_\Omega w f \dd\Omega $$
+:::{.callout-tip icon="false" title="Difference of FE to FD"}
+$u$ is described on the whole space and approximates the solution, not the PDE!
 :::
 
-::: {.fragment}
-$$ \div(b\vb c) = b\div \vb c + \grad b \cdot \vb c $$
-:::
+## What FE does
 
-::: {.fragment}
-$$ \int_\Omega a \grad w \cdot \grad u \dd\Omega - \int_\Omega \div(w a \grad u) \dd\Omega = \int_\Omega w f \dd\Omega $$
-:::
+$$ -\div \qty(a \grad u) = f $$
 
-## Variational formulation of Poisson equation
+turns second derivative into two first derivatives
 
-$$ \int_\Omega a \grad w \cdot \grad u \dd\Omega - \int_\Omega \div(w a \grad u) \dd\Omega = \int_\Omega w f \dd\Omega $$
+$$ \int_\Omega a u_i \grad v_j \vdot \grad v_i \dd\Omega - \int_\Gamma a u_i v_j \grad v_i \vdot \vb n \dd\Gamma = \int_\Omega f v_j \dd\Omega $$
 
-::: {.fragment}
-use Gauss' law $\int_\Omega \div \vb A = \int_\Gamma \vb A \cdot \vb n$
+matrix-vector equation $\vb A\vb u=\vb b$ with $A_{ij}=\int_\Omega a \grad v_j \grad v_j$
 
-$$ \int_\Omega a \grad w \cdot \grad u \dd\Omega - \int_\Gamma a w \grad u \cdot \vb n \dd\Gamma = \int_\Omega fw \dd\Omega $$
-:::
-
-::: {.fragment}
-Let $u$ be constructed by shape functions $v$: $u=\sum_i u_i v_i$
-
-$$ \int_\Omega a \grad w \cdot \grad v_i \dd\Omega - \int_\Gamma a w \grad v_i \cdot \vb n \dd\Gamma = \int_\Omega fw \dd\Omega $$
-:::
-
-## Galerkin's method
-
-$$ \int_\Omega a \grad w \vdot \grad v_i \dd\Omega - \int_\Gamma a w \grad v_i \cdot \vb n \dd\Gamma = \int_\Omega fw \dd\Omega $$
-
-::: {.fragment}
-Test functions the same as shape (trial) functions $w\in  v_i$
-
-$$ \int_\Omega a \grad v_j \vdot \grad v_i \dd\Omega - \int_\Gamma a v_j \grad v_i \vdot \vb n \dd\Gamma = \int_\Omega f v_j \dd\Omega $$
-:::
-
-::: {.fragment}
-* choose $v_i$ so that $\grad v_i$ is simple and $\grad v_i \vdot \grad v_j$ mostly 0
-* divide subsurface in sub-volumes $\Omega_i$ with constant $a_i$ (& $\grad v_j$)
-:::
-
-# FE for 1D Poisson PDE
-```{python}
-#| eval: true
-#| echo: false
-import numpy as np
-import matplotlib.pyplot as plt
-x = np.array([0, 1., 2.1, 3.5, 5.0])
-y = np.zeros_like(x)
-y[2] = 1
-fig, ax = plt.subplots()
-ax.plot(x, y, "-")
-ax.set_aspect(1.0)
-ax.set_xticks(x)
-ax.grid()
-```
-Every node carries a hat
-
-## 1st-order nodal shape functions (hats)
-```{python}
-#| eval: true
-#| echo: false
-fig, ax = plt.subplots(figsize=(8, 4), nrows=2, sharex=True)
-for i in range(len(x)):
-    si = np.zeros_like(x)
-    si[i] = 1
-    ax[0].plot(x, si)
-    dsdx = np.diff(si)/np.diff(x)
-    ax[1].stairs(dsdx, x, ls="--", zorder=10, label=f"i={i}")
-
-ax[0].set_xticks(x)
-ax[0].set_yticks([0, 1])
-ax[1].set_yticks([-1, 0, 1])
-ax[0].grid()
-ax[1].grid()
-ax[1].legend()
-ax[1].set_xlabel("x")
-ax[0].set_ylabel(r"$v_i$(x)")
-ax[1].set_ylabel(r"$\partial v_i/\partial x$");
-fig.tight_layout()
-```
-
-<!--
-## Hat functions
-
-![](pics/shapefunctions1d.svg){width="100%"}
- -->
-
-## Gradients for hat functions
-* every element is surrounded by two nodes "carrying" a hat.
-* the gradients $v'_i$ are piece-wise constant $\pm 1/\Delta x_i$
-* neighboring functions $v_i$ & $v_{i+1}$ only meet between $x_i$ & $x_{i+1}$
-
-$$ \int_\Omega a \grad v_i \vdot \grad v_{i+1} \dd\Omega = \int_{x_i}^{x_{i+1}} a_i v'_i v'_{i+1} \dd\Omega = -\frac{a_i}{\Delta x_i^2} \Delta x_i = -\frac{a_i}{\Delta x_i}$$
-
-$$ \int_{x_{i-1}}^{x_{i+1}} a v'_i v'_i \dd\Omega = \frac{a_{i-1}}{\Delta x_{i-1}^2}\Delta x_{i-1} + \frac{a_i}{\Delta x_i^2}\Delta x_i = \frac{a_{i-1}}{\Delta x_{i-1}} + \frac{a_i}{\Delta x_i} $$
-
-<!-- $$ -\int_\Omega a \grad v_i \vdot \grad v_{i+2} \dd\Omega = 0 $$ -->
-
-## Integration
-
-Let's write the equation for the first and second nodes in 1D
-
-$$ \int_{x_0}^{x_1} u_0 a_0 v_0' v_0' + \int_{x_0}^{x_1} u_1 a_1 v_0' v_1' = \int_{x_0}^{x_1} v_0 f $$
-
-$$ \int_{x_0}^{x_1} u_0 a v_0' v_1' + \int_{x_0}^{x_2} u_1 a v_1' v_1' + \int_{x_1}^{x_1} a u_2 v_2' v_1' = \int_{x_0}^{x_2} v_1 f $$
-
-<!-- $$ \int u_1 v_1' v_2' + \int u_2 v_2' v_2' + \int u_3 v_3' v_2' = \int v_1 f $$ -->
-
-$$ u_{i-1} a_{i-1} \int\limits_{x_{i-1}}^{x_{i}} v_i' v_{i-1}' +
-   u_i a_{i-1} \int\limits_{x_{i-1}}^{x_{i}} v_i' v_i' +
-   u_i a_i \int\limits_{x_{i}}^{x_{i+1}} v_i' v_i' +
-   u_{i+1} a_{i} \int\limits_{x_{i}}^{x_{i+1}} v_i' v_{i+1}' $$
+$$ \int_\Omega a \grad v_j \vdot \grad v_i \dd\Omega = \sum_c a_c \int_{\Omega_c} \grad v_j \vdot \grad v_i \dd\Omega $$
 
 
-# The stiffness matrix
+## Bilinear form for Poisson equation
 
-Matrix integrating gradients of base functions for neighbors with $a$
+Solve $\vb A \vb x = \vb b$ with $A_{ij}=(\grad v_i, a \grad v_j)$ and $b_i=(v_i, f)$, with the **bilinear form**
+
+$$(\vb x, \vb y)=\int_\Omega \vb x \cdot \vb y\,\dd\Omega = \sum\limits_{c=i}^M \int_{\Omega_c} \vb x \cdot \vb y\,\dd\Omega_c$$
+
+Solve the integrals either analytically or numerically
+
+
+
+## The stiffness matrix in 1D
+
+Matrix integrating gradients of linear base functions for neighbors with $a$
 
 $$ \vb A_{i, i+1} = -\frac{a_i}{\Delta x_i^2} \vdot \Delta x_i = -\frac{a_i}{\Delta x_i} $$
 
@@ -186,6 +73,89 @@ $$ A_{i,i} = \int_\Omega a \grad v_i \cdot \grad v_i \dd\Omega = -A_{i,i+1} - A_
 
 $\Rightarrow$ matrix-vector equation $\vb A \vb u = \vb b$ with bending&shear stiffness in $\vb A$
 <!-- $\Rightarrow$ -->
+
+## FD vs. FE in 1D
+
+$$ \vb A_{i, i+1} = -\frac{a_i/\Delta x_i}{(\Delta x_i+\Delta x_{i-1})/2} \approx -\frac{a_i}{\Delta x_i^2} $$
+
+:::: {.columns}
+::: {.column}
+
+$$ \vb A_{i, i+1} = -\frac{a_i}{\Delta x_i^2} $$
+
+$$ A_{i,i} = -A_{i,i-1} - A_{i,i+1}  $$
+:::
+::: {.column}
+$$ \vb A_{i, i+1} = -\frac{a_i}{\Delta x_i} $$
+
+$$ A_{i,i} = -A_{i,i-1} - A_{i,i+1}  $$
+:::
+::::
+
+
+
+
+## Right-hand side vector
+
+The right-hand-side vector $b=\int v_i f \dd\Gamma$ also scales with $\Delta x$
+
+e.g. $f=\div \vb j_s$ $\Rightarrow$
+$b=\int v_i \div \vb j_s \dd\Omega = \int_\Gamma v_i \vb j_S \cdot \vb n \dd\Gamma$
+
+RHS = integrated source function (includes $\Delta x$)
+
+(both $\vb A$ and $\vb b$ identical to FD for $\Delta x$=1)
+
+:::{.callout-tip icon="false" title="Difference of FE to FD"}
+Any source function $f(x)$ can be integrated on the whole space!
+:::
+
+## Right-hand side vector
+
+:::: {.columns}
+::: {.column}
+```{python}
+#| eval: true
+#| echo: false
+import numpy as np
+import matplotlib.pyplot as plt
+x = np.array([-1, 0, 1])
+y = np.array([0, 1, 0])
+fig, ax = plt.subplots()
+ax.plot(x, y, "-")
+ax.set_aspect(1.0)
+ax.set_xticks(x)
+ax.set_xticklabels(["-dx", "0", "dx"])
+ax.grid()
+```
+:::
+::: {.column}
+$$ b_i = \int v_i f dx $$
+
+Area: $\Delta x_{i-1}/2 + \Delta x_i/2$
+:::
+::::
+
+$$ b_i = \int_{-\Delta x}^0 \frac{x+\Delta x}{\Delta x} + \int^{\Delta x}_0 1-\frac{x}{\Delta x} = \Delta x_{i-1}/2 + \Delta x_i/2 $$
+
+<!-- ## FD vs. FE in 1D
+
+:::: {.columns}
+::: {.column}
+
+$$ \vb A_{i, i+1} = -\frac{a_i}{\Delta x_i^2} $$
+
+$$ A_{i,i} = -A_{i,i-1} - A_{i,i+1}  $$
+
+
+:::
+::: {.column}
+$$ \vb A_{i, i+1} = -\frac{a_i}{\Delta x_i} $$
+
+$$ A_{i,i} = -A_{i,i-1} - A_{i,i+1}  $$
+:::
+::::
+ -->
 
 ## Boundary conditions
 
@@ -198,63 +168,6 @@ $$ [a v_i v_j']_{x_0}^{x_N} = a_{N-1} u_N v_N' - a_0 u_0 v_0' $$
 
 $\Rightarrow$ Homogeneous Neumann BC ($v'_0=0$) are automatically implemented
 
-## Right-hand side vector
-
-The right-hand-side vector $b=\int v_i f \dd\Omega$ also scales with $\Delta x$
-
-e.g. $f=\div \vb j_s$ $\Rightarrow$
-$b=\int v_i \div \vb j_s \dd\Omega = \int_\Gamma v_i \vb j_S \cdot \vb n$
-
-(system identical to FD for $\Delta x$=1)
-
-:::{.callout-tip icon="false" title="Difference of FE to FD"}
-Any source function $f(x)$ can be integrated on the whole space!
-:::
-
-## Solution
-
-$\vb u$ holds the coefficient $u_i$ creating $u(x)=\sum u_i v_i(x)$
-
-:::{.callout-tip icon="false" title="Difference of FE to FD"}
-$u$ is described on the whole space and approximates the solution, not the PDE!
-:::
-
-Hat functions: $u_i$ potentials on nodes, $u$ piece-wise linear
-
-:::{.callout-tip icon="false" title="Generality of FE"}
-Arbitrary base functions $v_i$ can be used to describe $u$
-:::
-
-## Method of weighted residuals
-
-PDE $\mathfrak{L}(u)=f$ $\Rightarrow$ approximated by $u_h$
-
-residual $R=L_h(u)-f$ to be minimized, integrating over modelling domain
-
-$$ \int_\Omega w R \dd\Omega = \int_\Omega w \mathfrak{L}(u_h)\dd\Omega - \int_\Omega w f \dd\Omega = 0 $$
-
-with approximation $u_h(\vb r)=\sum_j^M u_j \vb v_j(\vb r)$
-
-($\vb v$ basis / shape functions, $\vb w$ test / trial functions)
-
-## Bilinear form for Poisson equation
-
-Solve $\vb A \vb x = \vb b$ with $A_{ij}=(\grad v_i, a \grad v_j)$ and $b_i=(\vb v_i, f)$, where
-
-$$(\vb a, \vb b)=\int_\Omega \vb a \cdot \vb b\,\dd\Omega = \sum\limits_{c=i}^M \int_{\Omega_c} \vb a \cdot \vb b\,\dd\Omega_c$$
-
-Solve the integrals either analytically or numerically
-
-## Coordinate transformation
-
-1D: local coordinate $\xi=\frac{x-x_i}{x_{i+1}-x_i}$ (0..1)
-
-$u(\xi)=c_1+c_2\xi$
-
-$u_0=u(0)=c_1$, $u_1=u(1)=c_1+c_2$  $\Rightarrow c_2=u_1-u_0$
-
-$$\Rightarrow u(\xi)=u_0+\xi(u_1-u_0)=u_0(1-\xi)+u_1\xi=u_0 v_0 + u_1 v_1$$
-
 ## Quadratic elements
 $u(\xi)=c_1+c_2\xi+c_3\xi^2$
 
@@ -266,10 +179,9 @@ $u_{1/2}=c_1+c_2/2+c_3/4$
 
 $$u(\xi)=u_0(1-3\xi+2\xi^2)+u_{1/2}(4\xi-4\xi^2)+u_1(-\xi+2\xi^2)$$
 
-
 ## Quadratic elements
 
-$$u(\xi)=u_0(3\xi+2\xi^2)+u_{1/2}(4\xi-4\xi^2)+u_1(-\xi+2\xi^2)$$
+$$u(\xi)=u_0(1-3\xi+2\xi^2)+u_{1/2}(4\xi-4\xi^2)+u_1(-\xi+2\xi^2)$$
 
 ```{python}
 #| output-location: column
@@ -289,19 +201,46 @@ plt.plot(1, 0, "o", color="C2", ms=8)
 plt.grid()
 ```
 
-## Cubic elements
-
-<!-- $$u(\xi)=u_0(3\xi+2\xi^2)+u_{1/2}(4\xi-4\xi^2)+u_1(-\xi+2\xi^2)$$ -->
+## Elements of n-th order
 
 ```{python}
 #| output-location: column
 #| eval: true
 #| echo: true
-import numpy as np
-import matplotlib.pyplot as plt
-x=np.linspace(0, 1, 101)
+n = 3
+A = np.zeros([n+1, n+1])
+xis = np.arange(n+1)/n
+for i, xi in enumerate(xis):
+    A[i, :] = xis[i]**np.arange(n+1)
 
-# Plot velocity distribution.
+print(A)
+print(np.linalg.inv(A.T))
+```
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+n = 4
+A = np.zeros([n+1, n+1])
+xis = np.arange(n+1)/n
+for i, xi in enumerate(xis):
+    A[i, :] = xis[i]**np.arange(n+1)
+
+AI = np.linalg.inv(A.T)
+print(np.round(AI, 2))
+```
+
+## Cubic elements
+
+$$ u(\xi)=u_0(1-5.5\xi+9\xi^2-4.5\xi^3)+u_{1/3}(9\xi-22.5\xi^2+13.5\xi^3)+ $$
+$$ + u_{2/3}(-4.5\xi+18\xi^2-13.5\xi^3) + u_1(\xi-4.5\xi^2+4.5\xi^3) $$
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+
 plt.plot(x, 1-5.5*x+9*x**2-4.5*x**3)
 plt.plot(x, 9*x-22.5*x**2+13.5*x**3)
 plt.plot(x, -4.5*x+18*x**2-13.5*x**3)
@@ -311,6 +250,127 @@ for i in range(4):
              color=f"C{i}", ms=8)
 plt.grid()
 ```
+
+## Fourth-order elements
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+
+for i in range(n):
+    y = np.zeros_like(x)
+    for j in range(n+1):
+        y += AI[i, j]*x**j
+
+    plt.plot(x, y)
+    plt.plot(i/n, 0, "o",
+             color=f"C{i}", ms=8)
+plt.grid()
+```
+
+## Example spatial refinement vs. higher order
+
+![](notebooks/expfit4.svg)
+
+## 2D: Rectangular grid
+
+* constructing shape functions from *crossing* 1D shape functions
+
+```{python}
+#| eval: true
+#| echo: false
+import pygimli as pg
+grid = pg.createGrid(11, 11)
+grid.scale([0.1, 0.1])
+gx = pg.x(grid)
+gy = pg.y(grid)
+```
+
+:::: {.columns}
+::: {.column width="25%"}
+$$(1-\xi)\cdot(1-\eta)$$
+```{python}
+#| eval: true
+#| echo: false
+_, ax = plt.subplots(figsize=(4,4))
+grid.show((1-gx)*(1-gy), nLevs=11, ax=ax);
+```
+:::
+::: {.column width="25%"}
+$$(1-\xi)\cdot\eta$$
+```{python}
+#| eval: true
+#| echo: false
+_, ax = plt.subplots(figsize=(4,4))
+grid.show((1-gx)*gy, nLevs=11, ax=ax);
+```
+:::
+::: {.column width="25%"}
+$$\xi\cdot(1-\eta)$$
+```{python}
+#| eval: true
+#| echo: false
+_, ax = plt.subplots(figsize=(4,4))
+grid.show(gx*(1-gy), nLevs=11, ax=ax);
+```
+:::
+::: {.column width="25%"}
+$$\xi\cdot\eta$$
+```{python}
+#| eval: true
+#| echo: false
+_, ax = plt.subplots(figsize=(4,4))
+grid.show(gx*gy, nLevs=11, ax=ax);
+```
+:::
+::::
+
+## Difference stencils FD vs. FE
+
+:::: {.columns}
+::: {.column width="50%"}
+```{python}
+#| eval: true
+#| echo: false
+
+grid = pg.createGrid(3, 3)
+ax, cb = pg.show(grid)
+ax.plot([0, 1, 2], [1, 1, 1], "bo-", ms=12, lw=4)
+ax.plot([1, 1, 1], [0, 1, 2], "bo-", ms=12, lw=4)
+ax.plot(1, 1, "ro", ms=12)
+ax.set_xticks([0, 1, 2])
+ax.set_xticklabels([r"$x_{i-1}$", r"$x_i$", r"$x_{i+1}$"])
+ax.set_yticks([0, 1, 2])
+ax.set_yticklabels([r"$y_{j-1}$", r"$y_j$", r"$y_{j+1}$"])
+ax.set_xlim(-0.3, 2.3)
+ax.set_ylim(-0.3, 2.3)
+ax.yaxis.tick_right()
+```
+FD: Nodes only connected to directional neighbors
+:::
+::: {.column .fragment width="50%"}
+```{python}
+#| eval: true
+#| echo: false
+
+ax, cb = pg.show(grid)
+ax.plot([0, 1, 2], [1, 1, 1], "bo-", ms=12, lw=4)
+ax.plot([1, 1, 1], [0, 1, 2], "bo-", ms=12, lw=4)
+ax.plot([0, 1, 2], [0, 1, 2], "bo-", ms=12, lw=4)
+ax.plot([2, 1, 0], [0, 1, 2], "bo-", ms=12, lw=4)
+ax.plot(1, 1, "ro", ms=12)
+ax.set_xlim(-0.3, 2.3)
+ax.set_ylim(-0.3, 2.3)
+ax.set_xticks([0, 1, 2])
+ax.set_xticklabels([r"$x_{i-1}$", r"$x_i$", r"$x_{i+1}$"])
+ax.set_yticks([0, 1, 2])
+ax.set_yticklabels([r"$y_{j-1}$", r"$y_j$", r"$y_{j+1}$"])
+ax.yaxis.tick_right()
+```
+FE: Nodes connected to nodes sharing elements
+:::
+::::
 
 ## Triangles with linear shape functions
 
@@ -325,12 +385,14 @@ $$y=y_1+(y_2-y_1)\xi+(y_3-y_1)\eta$$
 ```{python}
 #| eval: true
 #| echo: false
-plt.fill_betweenx([1, 0], [0, 1])
-plt.text(0.05, 0.05, "P1")
-plt.text(1, 0.05, "P2")
-plt.text(0.05, 1, "P3")
-plt.xlabel(r"$\xi$")
-plt.ylabel(r"$\eta$");
+fig, ax = plt.subplots()
+ax.fill_betweenx([1, 0], [0, 1])
+ax.set_aspect(1.0)
+ax.text(0.05, 0.05, "P1")
+ax.text(1, 0.05, "P2")
+ax.text(0.05, 1, "P3")
+ax.set_xlabel(r"$\xi$")
+ax.set_ylabel(r"$\eta$");
 ```
 :::
 ::::
@@ -370,6 +432,65 @@ fig.tight_layout()
 pg.show(mesh, 1-mx-my, ax=ax[0], nLevs=11);
 pg.show(mesh, mx, ax=ax[1], nLevs=11);
 pg.show(mesh, my, ax=ax[2], nLevs=11);
+```
+
+## The pyGIMLi solver module
+
+* `div`, `grad` operators
+* `createStiffnessMatrix`, `createMassMatrix` assembling
+* `createLoadVector`
+* `assembleDirichletBC`, `assembleNeumannBC`
+* `solveFiniteElements`, `solveFiniteElements` as ready equation solvers
+
+## 2D rectangular grid coupling coefficients
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+
+grid5 = pg.createGrid(5, 5)
+A = pg.solver.createStiffnessMatrix(grid5)
+one = np.zeros(grid5.nodeCount())
+one[12] = 1
+row = np.reshape(A.dot(one), [5, 5])
+print(np.round(row, 2))
+plt.imshow(row*3, cmap="bwr", vmin=-8, vmax=8)
+plt.colorbar();
+```
+
+
+## 2D rectangular grid scaling
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+
+grid5.scale([1, 0.5])
+A = pg.solver.createStiffnessMatrix(grid5)
+row = A.dot(one)
+rowMat = np.reshape(row, [5, 5])
+print(np.round(rowMat, 2))
+plt.imshow(rowMat, cmap="bwr", vmin=-3, vmax=3)
+plt.colorbar();
+```
+
+## 2D rectangular grid conductivity
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+
+grid5.scale([1, 0.5])
+A = pg.solver.createStiffnessMatrix(grid5, 5)
+row = A.dot(one)
+rowMat = np.reshape(row, [5, 5])
+print(np.round(rowMat, 2))
+plt.imshow(rowMat, vmin=-max(row),
+           cmap="bwr", vmax=max(row))
+plt.colorbar();
 ```
 
 ## The general solution
@@ -461,7 +582,7 @@ $$ \frac{u^{n+1}-u^n}{\Delta t} - \div a \grad u = f $$
 ::: {.fragment}
 Multiplication with test function $w$ and integration $\Rightarrow$ weak form
 
-$$ 1/\Delta t (\int_\Omega w u^{n+1}\dd\Omega-\int_\Omega w u^{n}\dd\Omega) - \int_\Omega w \div a \grad u \dd\Omega = \int_\Omega w f \dd\Omega $$
+$$ 1/\Delta t \qty(\int_\Omega w u^{n+1}\dd\Omega-\int_\Omega w u^{n}\dd\Omega) - \int_\Omega w \div a \grad u \dd\Omega = \int_\Omega w f \dd\Omega $$
 :::
 
 ::: {.fragment}
@@ -479,7 +600,7 @@ is represented by $\vb A \vb v$ using the stiffness matrix
 
 $$ \vb A_{i,j} = \int_\Omega \sigma \grad v_i \cdot \grad v_j \dd\Omega $$
 
-## Variational formulation of diffusion equation
+## The mass matrix
 
 Weighted integrals over both $u$ are represented by the mass matrix $\vb M \vb v$
 $$ \vb M_{i,j} = \int_\Omega v_i \cdot v_j \dd\Omega $$

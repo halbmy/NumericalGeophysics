@@ -1,5 +1,5 @@
 ---
-title: "Numerical Simulation Methods in Geophysics, Part 2: Finite Differences"
+title: "Numerical Simulation Methods in Geophysics, Ex 2: 1D Finite Differences"
 subtitle: "1. MGPY+MGIN, 3. MDRS+MGEX-CMG"
 author: "thomas.guenther@geophysik.tu-freiberg.de"
 title-slide-attributes:
@@ -30,6 +30,7 @@ format:
 jupyter: python3
 ---
 
+# Recap Finite Differences
 
 ## Finite differences
 
@@ -69,7 +70,7 @@ $$ \begin{bmatrix}
 \ldots & \ldots & 0 & -1 & +2 & -1\\
 \ldots & \ldots & \ldots & 0 & 0 & +1
 \end{bmatrix} \cdot\vb{u} =
-\begin{bmatrix} u_B\\ f_1 \\ f_2 \\ \vdots \\ f_{N-1} \\ f_N \end{bmatrix}  $$
+\begin{bmatrix} u_L\\ f_1 \\ f_2 \\ \vdots \\ f_{N-1} \\ u_R \end{bmatrix}  $$
 
 ## Neumann BC implementation
 $$ u_1 - u_0 = g_L$$
@@ -96,16 +97,19 @@ u'(x) = -x+C_1$$
 |Dirichlet |Neumann   |$u_0$ |$u'_X+X$            |
 |Neumann   |Dirichlet |$u'_0$|$u_X-u'_0 X + X^2/2$|
 
-## Tasks (last exercise)
+($x_0$ : `x[0]`, $X$ : `x[-1]`, $u_0$ : `b[0]`, $u'_X$: `b[-1]`, )
 
-1. Create a system matrix for unit quantities
+## Tasks for entry
+
+1. Create a system matrix $\vb A$ for unit quantities
 1. Implement Dirichlet BC on one and Neumann on other side
-1. Solve system for different right-hand sides:
+1. Solve system (`u=np.linalg.solve(A, b)`) for different rhs:
     * no source at all
+    * play with different boundary values
     * single source in the middle or at the boundary
     * several sources with different strengths (& signs)
-    * source on part of the domain
-1. Alwas plot the solution and its Laplacian
+    * $f$ on part of the domain or whole (compare analytical solution!)
+1. Always plot the solution and its Laplacian
 
 <!-- ## FDM on the general Poisson equation
 Assume the Poisson equation $$-\div(a\grad u)=f$$
@@ -114,7 +118,7 @@ $$ \pdv{(a \dv*{u})}{z} = a\pdv[2]{u}{z} + \pdv{a}{z} \pdv{u}{z}  $$ -->
 
 ## The general case
 
-$\Delta x \ne 1$ & $a \ne 1$ with $\bf x\in R^N$ and $a\in R^{N-1}$ (in-between)
+$\Delta x \ne 1$ & $a \ne 1$ with $\vb x\in R^N$ and $\vb a\in R^{N-1}$ (in-between)
 
 ```{python}
 #| output-location: column-fragment
@@ -137,7 +141,7 @@ for i in range(nx-1):
 
 $\pdv{u}{x}$ live on .5 space like $a$ $\Rightarrow$ `a/np.diff(x)`
 
-second derivative: `np.diff(a*np.diff(x))/...`
+second derivative: `a/np.diff(x)/np.diff(x)` replaces 1
 
 
 ## Coupling coefficients
@@ -152,11 +156,11 @@ C_1^L & -(C_1^L+C_1^R) & C_1^R & 0 & \ldots & \\
 \vdots & \vdots & \ddots & \vdots &  \\
 \ldots & \ldots & 0 & C_N^L & -(C_N^L+C_N^R) & C_N^R \\
 \ldots & \ldots & & 0 & -1 & +1
-\end{bmatrix} \cdot\vb{u} =
+\end{bmatrix} \vb{u} =
 \begin{bmatrix} u_B\\ f_1 \\ \vdots \\ f_N \\ g_B \Delta x_N \end{bmatrix}  $$
 
 
-## Tasks for today
+## Advanced tasks
 
 1. Write a function solving the general Poisson equation in 1D with FD
     * Boundary conditions: Dirichlet left, Neumann right

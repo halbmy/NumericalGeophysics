@@ -1,0 +1,341 @@
+---
+title: "Numerical Simulation Methods in Geophysics, Exercise 1:<br/> Finite Differences"
+subtitle: "1. MGPY+MGIN, 3. MDRS+MGEX-CMG"
+author: "Thomas Günther, thomas.guenther@geophysik.tu-freiberg.de"
+title-slide-attributes:
+  data-background-image: pics/tubaf-logo.png
+  data-background-size: 20%
+  data-background-position: 10% 95%
+format:
+  tubaf-revealjs:
+    html-math-method: mathjax
+    chalkboard: true
+    include-in-header:
+        - text: |
+            <script>
+            window.MathJax = {
+            loader: {
+                load: ['[tex]/physics']
+            },
+            tex: {
+                packages: {'[+]': ['physics']}
+            }
+            };
+            </script>
+    slide-number: c/t
+    transition: fade
+    transition-speed: fast
+    menu:
+      side: left
+# jupyter: pg
+---
+
+# Problem types
+```{python}
+#| eval: true
+#| echo: false
+import numpy as np
+import matplotlib.pyplot as plt
+import pygimli.meshtools as mt
+```
+
+
+
+## Initial-value problem
+
+```{python}
+#| eval: true
+#| echo: false
+
+grid = mt.createGrid(5, 3)
+ax, cb = grid.show()
+ax.set_yticks([])
+ax.set_xticks(np.arange(5))
+ax.plot([0, 1, 2, 3, 4], [1, 1, 1, 1, 1], "g-", ms=12, lw=4)
+ax.plot([1, 2, 3, 4], [1, 1, 1, 1], "ro", ms=12, lw=4)
+ax.plot([0], [1], "go", lw=4, ms=12)
+ax.set_xlim(-0.1, 4.1)
+```
+
+<!-- ![](pics/ivp.svg) -->
+
+## Boundary-value problem
+```{python}
+#| eval: true
+#| echo: false
+
+ax, cb = grid.show()
+ax.set_yticks([])
+ax.set_xticks(np.arange(5))
+ax.plot([0, 1, 2, 3, 4], [1, 1, 1, 1, 1], "b-", ms=12, lw=4)
+ax.plot([0, 1, 2, 3, 4], [1, 1, 1, 1, 1], "ro", ms=12, lw=4)
+ax.plot([0, 4], [1, 1], "bo", lw=4, ms=12)
+ax.set_xlim(-0.1, 4.1)
+```
+<!-- # ![](pics/bvp.svg) -->
+
+## Initial-boundary-value problem
+
+```{python}
+#| eval: true
+#| echo: false
+
+grid = mt.createGrid(5, 4)
+ax, cb = grid.show()
+x = np.arange(5)
+y = np.arange(4)
+ax.set_xticks(x)
+ax.set_yticks(y)
+ax.set_ylabel("y in m")
+x1 = np.ones_like(x)
+y1 = np.ones_like(y)
+for yi in y:
+    ax.plot(x, x1*yi, "b-", ms=12, lw=4)
+    ax.plot(x, x1*yi, "ro", ms=12, lw=4)
+for xi in x:
+    ax.plot(y1*xi, y, "g-", ms=12, lw=4)
+
+ax.plot(x, x1*0, "go", ms=12, lw=4)
+ax.plot(y1*0, y, "bo", ms=12, lw=4)
+ax.plot(y1*x[-1], y, "bo", ms=12, lw=4)
+ax.set_xlim(-0.1, 4.1)
+ax.set_ylim(-0.1, 3.1)
+```
+<!-- ![](pics/ivbvp.svg) -->
+
+# Finite Differences (FD)
+
+::: {.callout-note}
+The finite difference method approximates the differential operators by finite differences
+
+$$\pdv{u}{x}\approx\frac{\Delta u}{\Delta x}$$
+:::
+
+<!-- ![](pics/finite-difference.png) -->
+
+## Taylor expansion
+
+$$f(x)=f(x_0)+f'(x0)(x-x_0)+f''(x_0)(x-x_0)^2/2+\ldots$$
+
+![Forward, backward and central difference for 1D FD grid](pics/finite-difference.png)
+
+## Newtonian cooling
+
+a 0D toy problem
+
+the decrease is proportional to its value
+
+$$\pdv{T}{t} = -\frac{T}{\tau} \approx \dv{T}{t}$$
+
+with solution $$ T(t)=T_0 \exp(-t/\tau) $$
+
+## Forward and backward looking
+
+**Forward difference**
+$$ T_{i+1} = T_i - \frac{dt}{\tau} T_i = T_i \qty(1-\frac{dt}{\tau}) = T_0 \qty(1-\frac{dt}{\tau})^{i+1} $$
+
+:::{.fragment}
+**Backward difference**
+
+$$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}}{\tau} \Rightarrow T_{i+1} = T_i \frac{1}{1+dt/\tau} = T_0 \qty(\frac{1}{1+dt/\tau})^{i+1} $$
+:::
+
+## Central difference
+
+$$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}+T_i}{2\tau} $$
+
+$$ T_{i+1} (1+dt/2\tau) = T_i (1-dt/2\tau) $$
+
+$$ T_{i+1} = T_i \frac{1-dt/2\tau}{1+dt/2\tau} = T_0\qty(\frac{1-dt/2\tau}{1+dt/2\tau})^{i+1}$$
+
+## Task
+
+
+::: {.callout-important}
+simulate Newtonian cooling using all three methods
+:::
+
+- choose an initial value and a decay constant
+- choose a time interval `dt` and final time
+- loop until final time and compute value with forward difference
+- plot your solution along with the analytical solution
+- change the time interval and repeat
+- repeat with backward and mixed differences
+
+
+## Numerical comparison
+
+```{python}
+#| eval: true
+#| echo: true
+#| output-location: column
+
+tau = 0.2
+dt = 0.1
+t = np.arange(0, 2.0, dt)
+Ae = np.ones_like(t)
+for i in range(1, len(t)):
+    Ae[i] = Ae[i-1] * (1-dt/tau)
+Ai = np.ones_like(t)
+for i in range(1, len(t)):
+    Ai[i] = Ai[i-1] / (1+dt/tau)
+Am = np.ones_like(t)
+for i in range(1, len(t)):
+    Am[i] = Am[i-1] * (1-dt/tau/2) / (1+dt/tau/2)
+plt.semilogy(t, np.exp(-t/tau), "-", label="analytic")
+plt.plot(t, Ae, "x", label="forward")
+plt.plot(t, Ai, "+", label="backward")
+plt.plot(t, Am, "o", label="centered")
+plt.legend()
+plt.grid()
+```
+
+## First lessons
+
+
+::: {.callout-important title="First law of numerics"}
+There is always a numerical solution, but it can be arbitrarily wrong.
+:::
+
+::: {.callout-note title="First law of numerics"}
+Check your solutions with analytical solution.
+:::
+
+::: {.callout-important title="Second law of numerics"}
+Refining the discretization improves the accuracy of the solution.
+:::
+
+
+
+## Poisson equation in 1D
+$$-\div(a\grad u)=f$$
+
+reads in 1D as
+
+$$-\pdv{(a\pdv{u}{x})}{x}=f$$
+
+:::{.callout-tip icon="false" title="Approximate derivative operators by differences"}
+$$ \pdv{u}{x}\approx\fdv{u}{x} $$
+:::
+
+## Finite differences
+
+:::{.callout-tip icon="false" title="Approximate derivative operators by differences"}
+$$ \pdv{u}{x}\approx\fdv{u}{x} \qquad
+\pdv[2]{u}{x}\approx\fdv{\fdv{u}{x}}{x} \qquad
+\pdv{x}(a\pdv{u}{x}) \approx \fdv{a}{x}\fdv{u}{x} + a
+\fdv{\fdv{u}{x}}{x}$$
+:::
+and solution $u$ by finite values $u_i$ at points $x_i$, e.g.
+$$ \dv*{u}{x}_{2.5} := (u_3-u_2) / (x_3-x_2) $$
+
+<!-- $$ \dv*[2]{u}{x}_{3} :=   -->
+$$\pdv[2]{u_3}{x}\approx
+\frac{\dv*{u}{x}_{3.5}-\dv*{u}{x}_{2.5}}{(x_4-x_2)/2}
+= \frac{(u_4-u_3)/(x_4-x_3)-(u_3-u_2)/(x_3-x_2)}{(x_4-x_2)/2} $$
+
+## Summarize in a matrix
+Assumption: equidistant discretization $\Delta x$, conductivity 1
+
+1st derivative: $[-1, +1] / \Delta x$, 2nd derivative $[+1, -2, +1] / \Delta x^2$
+
+Matrix-Vector product $\vb{A}\cdot\vb{u}=\vb{f}$ with
+
+$$ \vb{A} = \begin{bmatrix}
++1 & -2 & +1 & 0 & \ldots & &  \\
+0 & +1 & -2 & +1 & 0 & \ldots & \\
+\vdots & \vdots & \vdots & \ddots & \vdots &  \\
+\ldots & \ldots & 0 & +1 & -2 & +1
+\end{bmatrix}  $$
+
+<!-- ## FD for general Poisson equation in 1D
+Assume the Poisson equation $$-\div(a\grad u)=f$$
+
+in one dimension, e.g. depth ($z$)
+
+$$ -\fdv{(a \fdv{u})}{z} = -a\fdv[2]{u}{z} - \fdv{a}{z} \fdv{u}{z} $$ -->
+
+## Finite difference stencil
+![compute each value (red) using its neighbors (blue)](pics/fd1dstencil.svg)
+
+# Boundary conditions
+
+Dirichlet conditions: $u_0=u_B$ (homogeneous if 0)
+
+Neumann conditions (homogeneous if 0)
+$$ \pdv*{u}{x}_0=g_B $$
+
+Mixed boundary conditions $u_0+\alpha \pdv*{u}{x}=\gamma$
+
+## Dirichlet BC implementation way 1
+$u_0 = u_B$
+
+$$ \begin{bmatrix}
++1 & 0 & 0 & \ldots & &  \\
++1 & -2 & +1 & 0 & \ldots & \\
+\vdots & \vdots & \ddots & \vdots &  \\
+\ldots & \ldots & 0 & +1 & -2 & +1
+\end{bmatrix} \cdot\vb{u} =
+\begin{bmatrix} u_B\\ f_1 \\ \vdots \\ f_N \end{bmatrix}  $$
+
+## Dirichlet BC implementation way 2
+$u_B - 2 u_1 + u_2 = f_1$
+
+$$ \begin{bmatrix}
+-2 & +1 & 0 & \ldots & &  \\
++1 & -2 & +1 & 0 & \ldots & \\
+\vdots & \vdots & \ddots & \vdots &  \\
+\ldots & 0 & +1 & -2 & +1
+\end{bmatrix} \cdot\vb{u} =
+\begin{bmatrix} f_1 - u_B\\ f_2 \\ \vdots \\ f_N \end{bmatrix} $$
+
+## Neumann BC implementation way 1
+$$ u_1 - u_0 = g_B$$
+
+$$ \begin{bmatrix}
+-1 & +1 & 0 & \ldots & &  \\
++1 & -2 & +1 & 0 & \ldots & \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+\ldots & \ldots & +1 & -2 & +1
+\end{bmatrix} \cdot\vb{u} =
+\begin{bmatrix} f_0+g_B\\ f_1 \\ \vdots \\ f_N \end{bmatrix}  $$
+
+## Neumann BC implementation way 2
+$$u_0 - 2 u_1+u_2 = f_1 \qquad u_1 - u_0 = g_B \Rightarrow u_2-u_1=f_1+g_B $$
+<!-- $-u_1 + u_2 = f_1 - g_B$ -->
+
+$$ \begin{bmatrix}
+-1 & +1 & 0 & \ldots & &  \\
++1 & -2 & +1 & 0 & \ldots & \\
+\vdots & \vdots & \ddots & \vdots &  \\
+\ldots & 0 & +1 & -2 & +1
+\end{bmatrix} \cdot\vb{u} =
+\begin{bmatrix} f_1 + g_B\\ f_2 \\ \vdots \\ f_N \end{bmatrix} $$
+
+## Accuracy: analytical solution
+
+Assume $a$=1 & $f(x)=1$ $\Rightarrow$ $-\pdv[2]{u}{x}=1$ can be integrated twice:
+
+$$\pdv{u}{x}=-x+C_1$$
+
+$$u(x) = -\frac{1}{2} x^2 + C_1 x + C_0$$
+
+For $x$=0, $u_0=C_0$, for $x$=$X$?
+
+## Solutions
+
+$$u(x) = -\frac{1}{2} x^2 + C_1 x + C_0$$
+
+| BC $x$=0 | BC $x=X$ |$C_0$ |$C_1$               |
+|----------|----------|------|--------------------|
+|Dirichlet |Dirichlet |$u_0$ |$X/2+(u_X-u_0)/X$   |
+|Dirichlet |Neumann   |$u_0$ |$u'_X+X$            |
+|Neumann   |Dirichlet |$u'_0$|$u_X-u'_0 X + X^2/2$|
+
+## FD in 2D: discretization
+![](pics/grid32a.svg)
+
+## FD in 2D: difference stencil
+![](pics/grid32stencil.svg)
+
+# The end

@@ -34,40 +34,65 @@ format:
 
 ![](pics/EMelements.png)
 
+## Why numerical simulation?
+
+
+::: {.callout-note title="Forward modelling"}
+compute physical fields (& thus data) for synthetic experiment
+:::
+
+
+- understand physical fields depending on parameters
+- prediction of hypothetical measurements
+- experimental design (S/N ratio, resolution)
+- main part for inversion
+
+::: {.callout-note title="Inverse modelling"}
+reconstruct physical parameters from measured data
+:::
+
+## The forward task
+
+![Modelling electric & magnetic fields (Rochlitz et al. 2019)](pics/custem/examples.png)
+
+## The inversion
+
+![Data (left) and model (right) from Harz mountains (Nazari et al. 2026)](pics/custem/nazari2026.png)
+
+
 ## Content
 
 0. Introduction
 1. Partial differential equations in geophysics
-2. Finite Differences
+2. Finite Differences in space and time
 1. The Finite element method
 4. Integral equations and Method of Moments
-1. Solving linear systems
 1. The Finite Volume method
-1. High-performance computing
+1. Solving linear systems & High-performance computing
 
 ## Schedule
 
 ::: block
 **Lectures** Thursday, 09:45-11:15, MEI-0150
 
-14 slots: 23.10., 30.10., 06.11., 13.11., 20.11., 27.11., 04.12., 11.12., 18.12., 08.01., 22.01., 28.01., 05.02., 06.02. (15.01. dies)
+14 slots: 22.10., 29.10., 05.11., 12.11., 19.11., (26.11.), 03.12., 10.12., 17.12., 07.01., 21.01., 27.01., 04.02., 11.02. (15.01. dies)
 
-**Exercises** Wednesday, 09:45-11:15, CIP pool MEI1203a
+**Exercises** Wednesday, 09:45-11:15, CIP pool MEI1203
 
-14 slots: 22.10., 29.10., 05.11., 12.11., 26.11., 03.12., 10.12., 17.12., 07.01., 14.01., 21.01., 28.01., 04.02., 11.02. (19.11. holiday)
+14 slots: 21.10., 28.10., 04.11., 11.11., (25.11.), 02.12., 9.12., 16.12., 06.01., 13.01., 20.01., 27.01., 04.02., 11.02. (18.11. holiday)
 
 **Grade:** submitting two reports including codes
 :::
 
-## What should you know already?
+## Where are you (hopefully)?
 
-* Higher mathematics: differential equations, algebra (1.-2. BSc)
+* Higher mathematics: differential equations, algebra (1.-2. BGIP)
 * Experimental and theoretical physics: governing equations
-* Numerics for engineers (2. BSc)
-* Programming (1. BSc), Software development (3. BSc)
+* Numerics for engineers (2. BGIP)
+* Programming (1. BGIP), Software development (3. BGIP)
 * Geophysics: feeling for physical fields & methods
-* Electromagnetics (5. BSc), Theory EM,
-* now: Scientific programming, HPC, seismic imaging
+* Electromagnetics (5. BGIP), +Theory EM (summer term),
+* scientific programming, HPC, seismic imaging
 
 ## Topics to be covered
 
@@ -96,7 +121,7 @@ format:
 ## Literature
 
 * Haber (2015): Computational methods geophysical electromagnetics
-* Morra (2018): Pythonic Geodynamics - Implementations for fast computing, frei verfügbar [hier](https://doi.org/10.1007/978-3-319-55682-6), Eintauchen ins Programmieren
+* Morra (2018): Pythonic Geodynamics - Implementations for fast computing, frei verfügbar [hier](https://doi.org/10.1007/978-3-319-55682-6), dive into programming
 * Warnick: Numerical Methods for Engineering : An Introduction Using MATLAB® and Computational Electromagnetics Examples [Link](https://ebookcentral.proquest.com/lib/freiberg-ebooks/detail.action?docID=6468440)
 * Igel (2007): [Numerical modelling in geophysics](https://www.geophysik.uni-muenchen.de/~igel/downloads/), [short course](https://www.geophysik.uni-muenchen.de/~igel/nmg-short/)
 * Logg et al. (2011): Automated Solution of Differential Equations by the Finite Element Method: [Link](http://launchpad.net/fenics-book/trunk/final/+download/fenics-book-2011-10-27-final.pdf)
@@ -105,15 +130,15 @@ format:
 
 ## Further links
 
-* [Course notes](https://halbmy.github.io/NumericalGeophysics/)
+* [Course script](https://tubaf-em.github.io/Numerical_Simulation/) on github.io,
 * pyGIMLi: Python Geophysical Inversion and Modelling Library <https://pygimli.org>
-* [Homepage of Oskar](https://www.base-fn.de/oscar/) package
-* [Geoscience.XYZ](https://geosci.xyz)
-* Fenics handbook
+* [Homepage of Oskar](https://base-fn.gitlab.io/oskar/) package
+* [Fenics website](https://fenicsproject.org/) with tutorials
 * [Theory of electromagnetics](https://ruboerner.github.io/ThEM/)
+* [Geoscience.XYZ](https://geosci.xyz)
 
 
-# Some mathematical background
+# Mathematical background
 ## Differential operators
 
 * single derivative in space $\pdv{x}$ or time $\pdv t$
@@ -158,29 +183,38 @@ $$\int_S \curl \vb F \vdot \vb dS = \iint_S \vb F \vdot \vb dl$$
 * potential fields have no curl $\curl (\grad u)=0$
 :::
 
-## Numerical simulation
+## Solving partial differential equations
 
-Mostly: solution of partial differential equations (PDEs) for either scalar (potentials) or vectorial (fields) quantities
+- for either scalar (potentials) or vectorial (fields) quantities
 
-PDE Types ($u$-function, $f$-source, $a$/$c$-parameter):
+#### PDE Types ($u$-function, $f$-source, $a$/$c$-parameter):
 
 * elliptic PDE: $\nabla^2 u=f$
-* parabolic PDE $\nabla^2 u - a \frac{\partial u}{\partial t}=f$
-* hyperbolic  $\nabla^2 u - c^2 \frac{\partial^2 u}{\partial t^2}=f$ (plus diffusive term)
-$$\frac{\partial^2\ u}{{\partial x}^2} - c^2\frac{\partial^2 u}{\partial t^2} = 0$$
+* parabolic PDE $\nabla^2 u - a \pdv{u}{t}=f$
+* hyperbolic PDE: $\nabla^2 u - c^2 \pdv[2]{u}{t} - a \pdv{u}{t}=f$
+<!-- $$\pdv[2]{u}{x} - c^2\pdv[2]{u}{t} = s(x,t)$$ -->
 * coupled $\nabla\cdot u=f$ & $u = K \nabla p=0$ (Darcy flow)
 * nonlinear $(\nabla u)^2=s^2$ (Eikonal equation)
 
 ## Poisson equation
-potential field $u$ generates field $\vec{F}=-\nabla u$
 
-causes some flow $\vec{j}=a \vec{F}$
 
-$a$ is some sort of conductivity (electric, hydraulic, thermal)
+::: {.columns}
+::: {.column width="75%"}
+potential field $u$ generates field $\vb F=-\grad u$ and causes some flow $\vb j = a \vb F$
 
-continuity of flow: divergence of total current $\vb j + \vb j_s$ is zero
+$a$ - conductivity (electric, hydraulic, thermal)
 
-$$ \div (a \nabla u) = - \div \vb j_s $$
+continuity: divergence of total flow $\vb j + \vb j_s$ is zero
+
+$$ \div (a \grad u) = - \div \vb j_s $$
+:::
+::: {.column width="25%"}
+![](pics/gravityPotential.png)
+
+$$\pdv[2]{u}{r}=\varrho$$
+:::
+:::
 
 ## Darcy's law
 
@@ -215,7 +249,7 @@ temperature conduction $a=\frac{\lambda}{\rho c}$ ($\rho$ - density, $c$ - heat 
 
 ## Stokes equation
 
-$$ \mu \nabla^2 \vb v - \grad p + f = 0 $$
+$$ \mu \laplacian \vb v - \grad p + f = 0 $$
 
 $$\div\vb v = 0 $$
 

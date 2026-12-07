@@ -76,7 +76,7 @@ reconstruct physical parameters from measured data
 
 14 slots: 22.10., 29.10., 05.11., 12.11., 19.11., (26.11.), 03.12., 10.12., 17.12., 07.01., 21.01., 27.01., 04.02., 11.02. (15.01. dies)
 
-**Exercises** Wednesday, 09:45-11:15, CIP pool MEI1203a
+**Exercises** Tuesday, 11:30-13:0, CIP pool MEI1203(a)
 
 14 slots: 21.10., 28.10., 04.11., 11.11., (25.11.), 02.12., 9.12., 16.12., 06.01., 13.01., 20.01., 27.01., 04.02., 11.02. (18.11. holiday)
 
@@ -350,17 +350,16 @@ with solution $$ T(t)=T_0 \exp(-t/\tau) $$
 
 ## Forward and backward looking
 
-**Forward**
-$$ T_{i+1} = T_i - \frac{dt}{\tau} T_i = T_i (1-\frac{dt}{\tau}) = T_0 (1-\frac{dt}{\tau})^{i+1} $$
+**Forward difference**
+$$ T_{i+1} = T_i - \frac{dt}{\tau} T_i = T_i \qty(1-\frac{dt}{\tau}) = T_0 \qty(1-\frac{dt}{\tau})^{i+1} $$
 
+:::{.fragment}
+**Backward difference**
 
-**Backward**
+$$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}}{\tau} \Rightarrow T_{i+1} = T_i \frac{1}{1+dt/\tau} = T_0 \qty(\frac{1}{1+dt/\tau})^{i+1} $$
+:::
 
-$$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}}{\tau} $$
-
-$$ T_{i+1} = T_i \frac{1}{1+dt/\tau} $$
-
-## Mixed method
+## Central difference
 
 $$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}+T_i}{2\tau} $$
 
@@ -370,12 +369,19 @@ $$ T_{i+1} = T_i \frac{1-dt/2\tau}{1+dt/2\tau} $$
 
 **Task:** simulate Newtonian cooling using all three methods
 
-<!--
 ## Numerical comparison
 
 ```{python}
 #| eval: true
 #| echo: false
+import numpy as np
+import matplotlib.pyplot as plt
+```
+
+```{python}
+#| eval: true
+#| echo: true
+#| output-location: column
 
 tau = 0.2
 dt = 0.1
@@ -390,17 +396,31 @@ Am = np.ones_like(t)
 for i in range(1, len(t)):
     Am[i] = Am[i-1] * (1-dt/tau/2) / (1+dt/tau/2)
 plt.semilogy(t, np.exp(-t/tau), "-", label="analytic")
-plt.plot(t, Ae, "x", label="explicit")
-plt.plot(t, Ai, "+", label="implicit")
-plt.plot(t, Am, "o", label="mixed")
+plt.plot(t, Ae, "x", label="forward")
+plt.plot(t, Ai, "+", label="backward")
+plt.plot(t, Am, "o", label="centered")
 plt.legend()
 plt.grid()
 ```
- -->
+
+## First lessons
+
+::: {.callout-important title="First law of numerics"}
+There is always a numerical solution, but it can be arbitrarily wrong.
+:::
+
+::: {.callout-note title="First law of numerics"}
+Check your solutions with analytical solution.
+:::
+
+::: {.callout-important title="Second law of numerics"}
+Refining the discretization improves the accuracy of the solution.
+:::
+
 
 
 ## Poisson equation in 1D
-$$\div(a\grad u)=f$$
+$$-\div(a\grad u)=f$$
 
 reads in 1D as
 

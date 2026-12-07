@@ -30,14 +30,53 @@ format:
 jupyter: python3
 ---
 
-# What have we learned?
-- Poisson equation better with - (source leads to maximum)
+## What have we learned?
+
+<!-- Initial-value vs. boundary value problems -->
+
+:::: {.columns}
+::: {.column width="35%"}
+![Initial value problem](pics/ivp.svg)
+
+![Boundary value problem](pics/bvp.svg)
+:::
+::: {.column width="10%"}
+:::
+::: {.column width="50%"}
+![Initial-boundary-value problem](pics/ivbvp.svg)
+:::
+::::
+
+
+
+
+## First lessons
+
+::: {.callout-important title="First law of numerics"}
+There is always a numerical solution, but it can be arbitrarily wrong.
+:::
+
+::: {.callout-note title="Accuracy" .fragment}
+depends on complexity of solution and discretization. Check your solutions with analytical solution.
+:::
+
+::: {.callout-important title="Second law of numerics" .fragment}
+Refining the discretization improves the accuracy of the solution.
+:::
+
+::: {.callout-note title="Difference approximation" .fragment}
+Central difference is far better than forward or backward.
+:::
+
+# Boundary value problems
+
+**Poisson equation in 1D**
 $$-\div(a\grad u)=f$$
-- Finite Difference (FD) easy to implement
-- source leads to maximum (negative curvature)
-- piece-wise linear solution for source-free regions
-- quadratic solution for constant source
-- boundary conditions fix potential (Dirichlet) or gradient (Neumann)
+
+reads in 1D
+
+$$-\pdv{(a\pdv{u}{x})}{x}=f$$
+
 
 ## Finite Differences (FD)
 ![compute each value (red) using its neighbors (blue)](pics/fd1dstencil.svg)
@@ -74,12 +113,10 @@ $$ \vb{A} = \begin{bmatrix}
 
 $A\in R^{N-2\times N}$ is not enough information to compute $N$ potentials
 
+- two more conditions needed
 - add 2 rows in matrix (or remove columns!)
-
 - Dirichlet conditions: $u_0=u_B$ (homogeneous if 0)
-
-- Neumann conditions (homogeneous if 0) $\pdv*{u}{x}_0=g_B$
-
+- Neumann conditions $\pdv*{u}{x}_0=g_B$ (homogeneous if 0)
 - Mixed boundary conditions $u_0+\alpha du_0/dx=\gamma$
 
 ## Dirichlet BC implementation way 1
@@ -93,7 +130,7 @@ $$ \begin{bmatrix}
 \ldots & \ldots & 0 & -1 & +2 & -1\\
 \ldots & \ldots & \ldots & 0 & 0 & +1
 \end{bmatrix} \cdot\vb{u} =
-\begin{bmatrix} u_B\\ f_1 \\ f_2 \\ \vdots \\ f_{N-1} \\ f_N \end{bmatrix}  $$
+\begin{bmatrix} u_L\\ f_1 \\ f_2 \\ \vdots \\ f_{N-1} \\ u_R \end{bmatrix}  $$
 
 ## Dirichlet BC implementation way 2
 $-u_L + 2 u_1 - u_2 = f_1 \Rightarrow 2 u_1 - u_2 = f_1+u_L$
@@ -137,6 +174,30 @@ $$ \begin{bmatrix}
 \begin{bmatrix} f_1 + g_L\\ f_2 \\ f_3 \\ \vdots \\ f_{N-1} \\ f_{N-1} + g_R \end{bmatrix}
 $$
 
+## Exterior vs. interior boundary values
+
+
+:::: {.columns}
+::: {.column}
+::: {.callout-note title="Exterior method"}
+- super-easy to implement
+- more degrees of freedom
+- very simple postprocessing
+- possible scaling issues
+:::
+:::
+::: {.column}
+::: {.callout-note title="Interior method"}
+- bit more effort
+- less degrees of freedom
+- combination of solution with boundary values
+- no scaling issues
+:::
+:::
+::::
+
+
+
 ## Accuracy: analytical solution
 
 Assume $a$=1 & $f(x)=1$ $\Rightarrow$ $-\pdv[2]{u}{x}=1$ can be integrated twice:
@@ -168,7 +229,7 @@ u'(x) = -x+C_1$$
     * single source in the middle or at the boundary
     * several sources with different strengths (& signs)
     * source on part of the domain
-1. Alwas plot the solution and its Laplacian
+1. Always plot the solution and its Laplacian (second derivative)
 
 <!-- ## FDM on the general Poisson equation
 Assume the Poisson equation $$-\div(a\grad u)=f$$
@@ -274,6 +335,17 @@ $$ \begin{bmatrix}
 1. Compute the solution for different source fields
 1. Use a non-equidistant discretisation
 1. Always plot solution along with source and Laplacian
+
+# What have we learned?
+- Poisson equation better with - (source leads to maximum)
+$$-\div(a\grad u)=f$$
+- Finite Difference (FD) easy to implement
+- source leads to maximum (negative curvature)
+- piece-wise linear solution for source-free regions
+- quadratic solution for constant source
+- boundary conditions fix potential (Dirichlet) or gradient (Neumann)
+
+
 
 # Higher dimensions
 

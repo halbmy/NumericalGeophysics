@@ -1,5 +1,5 @@
 ---
-title: "Numerical Simulation Methods in Geophysics, Part 7: 2D Poisson issues"
+title: "Numerical Simulation Methods in Geophysics, Part 7: Secondary fields"
 subtitle: "1. MGPY+MGIN"
 author: "thomas.guenther@geophysik.tu-freiberg.de"
 title-slide-attributes:
@@ -38,16 +38,41 @@ format:
 * basic elements in 1D/2D/3D & higher order shape functions
 * numerical integration , e.g. by Gaussian quadrature
 
-## Inner vs. outer nodes
+## Parabolic PDEs in FE
 
-distinguish dofs into inner and outer $\mqty[\vb u_i, \vb u_o]^T$
+$$ \pdv{T}{t} - a \pdv[2]{T}{z} = \div\bf q_s $$
 
-$$ \vb A = \mqty(\vb A_{ii} & \vb A_{io}\\
-                 \vb A_{oi} & \vb A_{oo}) $$
+* describe diffusion/dispersion of potential fields
 
-$\vb A \mqty[\vb u_i \\ \vb u_o] = \mqty[\vb f_i \\ \vb f_o]$
+$$ \frac{u^{n+1}-u^n}{\Delta t} - \div a \grad u = f $$
 
-$$ \Rightarrow \vb A_{ii} \vb u_i = \vb f_i - \vb A_{oi} \vb u_o $$
+- is discretized in FE by $(\vb M\vb u^{n+1} - \vb M\vb u^{n})/\Delta t$ using the mass matrix
+
+
+
+## Heat transfer in frequency domain
+
+Splitting the temperature $T(t,z)=\theta(t)Z(z)$ into a time-depending term $\theta(t)=e^{\imath\omega t}$ and a depth-depending term $Z(z)$ leads to
+
+$$ -\pdv{z}\qty(a\pdv{Z}{z}) + \imath\omega Z = 0 $$
+
+$Z$: temperature variation at depth with amplitude and phase.
+
+First term: stiffness $\vb A \vb u$, second one leads to $\imath\omega\vb M \vb u$.
+
+::: {.callout-important title="" appearance="minimal"}
+Solve the equation $(\vb A + \imath\omega\vb M)\vb u = \vb b$ and compare with analytical solution!
+:::
+
+## Analytical solution
+
+time domain:
+
+$$ T(z, t) = T_0 + \Delta T e^{-z/d} \sin(\omega t - z/d) $$
+
+frequency domain:
+
+$$ Z(z) = T_0 + \Delta T e^{-z/d} e^{- \imath z/d} $$
 
 ## Green's functions
 
@@ -76,19 +101,19 @@ $$j(r)=\frac{I}{4\pi r^2} \quad\Rightarrow\quad u=\frac{I\rho}{4\pi r}$$
 
 :::: {.columns}
 ::: {.column}
-![2D solution (-ln r)](NB/u2d.svg){width="100%"}
+![2D solution (-ln r)](pics/u2d.svg){width="100%"}
 :::
 ::: {.column}
-![3D solution (1/r)](NB/u3d.svg){width="100%"}
+![3D solution (1/r)](pics/u3d.svg){width="100%"}
 :::
 ::::
 
 ## Comparison of 2D and 3D solutions
-![](NB/u2d3d.svg)
+![](pics/u2d3d.svg)
 
 ## Direct current resistivity
 
-$$ \div \sigma\grad u = -\div \vb j_s $$
+$$ -\div \sigma\grad u = \div \vb j_s $$
 
 See notebook for problems
 
@@ -96,7 +121,7 @@ See notebook for problems
 
 $$ -\div \sigma\grad u = \div \vb j_s $$
 
-$u$ for $\sigma$=const: $u_0=u(\sigma_0)=\frac{I}{2\pi\sigma_0}$ fulfils eq.
+$u$ for $\sigma$=const: $u_0=u(\sigma_0)=\frac{I}{2\pi\sigma_0 r}$ fulfils PDE $-\div \sigma_0\grad u_0 = \div \vb j_s$
 
 Idea: split $\sigma$ solution in $u=u_0+u_a$
 
@@ -186,6 +211,7 @@ ax[1].spy(pg.utils.toCSR(M).todense(), markersize=1)
 
 $$\vb B = \mqty(\vb A & -\omega \vb M\\ \omega \vb M & \vb A)$$
 
+<!--
 ```{python}
 #| echo: true
 #| eval: true
@@ -200,4 +226,16 @@ B.addMatrixEntry(B.Aid, nd, nd)
 B.addMatrixEntry(B.Mid, 0, nd, scale=-w)
 B.addMatrixEntry(B.Mid, nd, 0, scale=w)
 pg.show(B)
-```
+``` -->
+
+
+## Inner vs. outer nodes
+
+distinguish dofs into inner and outer $\mqty[\vb u_i, \vb u_o]^T$
+
+$$ \vb A = \mqty(\vb A_{ii} & \vb A_{io}\\
+                 \vb A_{oi} & \vb A_{oo}) $$
+
+$\vb A \mqty[\vb u_i \\ \vb u_o] = \mqty[\vb f_i \\ \vb f_o]$
+
+$$ \Rightarrow \vb A_{ii} \vb u_i = \vb f_i - \vb A_{oi} \vb u_o $$

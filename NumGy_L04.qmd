@@ -29,19 +29,6 @@ format:
       side: left
 # jupyter: python3
 ---
-# Finite Differences
-
-:::: {.columns}
-::: {.column width="33%"}
-![Explicit](pics/dtforward.svg)
-:::
-::: {.column width="33%"}
-![Implicit](pics/dtbackward.svg)
-:::
-::: {.column width="33%"}
-![Mixed](pics/dtmixed.svg)
-:::
-::::
 
 ## Recap Finite Differences
 
@@ -49,11 +36,129 @@ format:
 * replace partial differential operators $\partial$ by finite differences $\Delta$
 * transfer PDE into a matrix-vector equation $\vb A \vb u = \vb b$
 * finite-difference stencil spatial or temporal
-* spatial derivative $\Rightarrow$ stiffness $\vb A$, temporal $\Rightarrow$ mass matrix $\vb M$
+* spatial derivative $\Rightarrow$ system matrix $\vb A$, temporal $\Rightarrow$ identity $\vb I$
 * time-stepping explicit, implicit or mixed (stable & accurate)
 * accuracy depends on discretization, parameter contrast
 
+# Time-stepping with FD
+
+$$ \pdv{u}{t} - a \pdv[2]{u}{z} = 0 $$
+
+Finite-difference approximation ($^n$ means time step $n$)
+
+$$ \pdv{u}{t}^n \approx \frac{u^{n+1}-u^n}{\Delta t} = a \pdv[2]{u^n}{z} $$
+
+## Explicit (forward) Euler method
+
+:::: {.columns}
+::: {.column}
+Start $T^0$ with initial condition
+
+Update field by
+$$ u^{n+1} = u^n + a \pdv[2]{u^n}{z} \cdot \Delta t $$
+
+E.g. by using the matrix $\vb A$:
+
+$$\vb u^{n+1}=\vb u^n-\Delta t \vb A \vb u^n=(\vb I - \Delta t \vb A)\vb u^n$$
+:::
+::: {.column}
+```{python}
+#| eval: true
+#| echo: false
+
+import pygimli as pg
+import pygimli.meshtools as mt
+grid = mt.createGrid(5, 4)
+ax, cb = pg.show(grid)
+ax.set_yticks([])
+ax.plot([1, 2, 3], [1, 1, 1], "bo-", ms=12, lw=4)
+ax.plot([2, 2], [1, 2], "g-", lw=4)
+ax.plot(2, 2, "ro", ms=12)
+ax.set_ylabel("")
+ax.set_xticks([1, 2, 3])
+ax.set_xticklabels([r"$x_{i-1}$", r"$x_i$", r"$x_{i+1}$"])
+ax.set_yticks([1, 2])
+ax.set_yticklabels([r"$t^n$", r"$t^{n+1}$"])
+ax.yaxis.tick_right()
+```
+:::
+::::
+
+## Implicit (backward) Euler method
+
+:::: {.columns}
+::: {.column}
+$$ \pdv{u}{t}^{n+1} \approx \frac{u^{n+1}-u^n}{\Delta t} = a \pdv[2]{u}{z} ^{n+1} $$
+
+$$ \frac{1}{\Delta t} u^{n+1} - a \pdv[2]{u}{z}^{n+1} = \frac{1}{\Delta t} u^n $$
+
+$$ (\vb I + \Delta t \vb A) \vb u^{n+1} = \vb u^n $$
+
+Solving an equation system
+:::
+::: {.column}
+```{python}
+#| eval: true
+#| echo: false
+
+grid = mt.createGrid(5, 4)
+ax, cb = pg.show(grid)
+ax.set_yticks([])
+ax.plot([1, 2, 3], [2, 2, 2], "bo-", ms=12, lw=4)
+ax.plot([2, 2], [1, 2], "go-", ms=12, lw=4)
+ax.plot(2, 2, "ro", ms=12)
+ax.set_ylabel("")
+ax.set_xticks([1, 2, 3])
+ax.set_xticklabels([r"$x_{i-1}$", r"$x_i$", r"$x_{i+1}$"])
+ax.set_yticks([1, 2])
+ax.set_yticklabels([r"$t^n$", r"$t^{n+1}$"])
+ax.yaxis.tick_right()
+```
+:::
+::::
+
+## Mixed (Crank-Nicholson) method
+
+$$ \pdv{u}{t}^{n+\textonehalf} \approx \frac{u^{n+1}-u^n}{\Delta t} = \frac12 a \pdv[2]{u}{z} ^n + \frac12 a \pdv[2]{u}{z} ^{n+1} $$
+
+:::: {.columns}
+::: {.column width="65%"}
+$$ \frac{2}{\Delta t} u^{n+1} - a \pdv[2]{u^{n+1}}{z} =
+   \frac{2}{\Delta t} u^n + a \pdv[2]{u^n}{z} $$
+
+$$ (2\vb I + \Delta t\vb A) \vb u^{n+1} = (2\vb I - \Delta t \vb A) \vb u^n $$
+
+<!-- $$ \pdv{T}{t}^n \approx \frac{T^{n+1}-T^n}{\Delta t} = \frac12 a \pdv[2]{T}{z} ^n + \frac12 a \pdv[2]{T}{z} ^{n+1} $$ -->
+:::
+::: {.column width="35%"}
+```{python}
+#| eval: true
+#| echo: false
+
+grid = mt.createGrid(5, 4)
+ax, cb = pg.show(grid)
+ax.set_yticks([])
+ax.plot([1, 2, 3], [1, 1, 1], "bo-", ms=12, lw=4)
+ax.plot([1, 2, 3], [2, 2, 2], "bo-", ms=12, lw=4)
+ax.plot([2, 2], [1, 2], "g-", ms=12, lw=4)
+ax.plot(2, 2, "ro", ms=12)
+ax.set_ylabel("")
+ax.set_xticks([1, 2, 3])
+ax.set_xticklabels([r"$x_{i-1}$", r"$x_i$", r"$x_{i+1}$"])
+ax.set_yticks([1, 2])
+ax.set_yticklabels([r"$t^n$", r"$t^{n+1}$"])
+ax.yaxis.tick_right()
+```
+:::
+::::
+
 ## Time-stepping schemes
+
+| | | | | | |
+|-------------|-------------:|-|-|-:|-|
+|**Explicit**:||$\vb u^{n+1}$|$=$|$(\vb I - \Delta t \vb A)$|$\vb u^n$|
+|**Implicit**:|$(\vb I + \Delta t \vb A)$|$\vb u^{n+1}$|$=$||$\vb u^n$|
+|**Mixed**:|$(2\vb I + \Delta t \vb A)$|$\vb u^{n+1}$|$=$|$(2\vb I - \Delta t \vb A)$|$\vb u^n$|
 
 :::: {.columns}
 ::: {.column width="33%"}
@@ -66,6 +171,7 @@ format:
 ![Mixed](pics/dtmixed.svg)
 :::
 ::::
+
 
 # Stability of time-stepping
 
@@ -77,7 +183,7 @@ with solution $$ T(t)=T_0 \exp(-t/\tau) $$
 
 ## Explicit Euler method
 
-$$ T_{i+1} = T_i - \frac{dt}{\tau} T_i = T_i (1-\frac{dt}{\tau}) = T_0 (1-\frac{dt}{\tau})^{i+1} $$
+$$ T_{i+1} = T_i - \frac{dt}{\tau} T_i = T_i \qty(1-\frac{dt}{\tau}) = T_0 \qty(1-\frac{dt}{\tau})^{i+1} $$
 
 $T_{i+1} < T_i$ requires $0\le 1-dt/\tau<1$
 
@@ -105,7 +211,7 @@ $$ \frac{T_{i+1}-T_i}{dt} = -\frac{T_{i+1}+T_i}{2\tau} $$
 
 $$ T_{i+1} (1+dt/2\tau) = T_i (1-dt/2\tau) $$
 
-$$ T_{i+1} = T_i \frac{1-dt/2\tau}{1+dt/2\tau} $$
+$$ T_{i+1} = T_i \frac{1-dt/2\tau}{1+dt/2\tau}=T_i \frac{2\tau-dt}{2\tau+dt} $$
 
 ::: {.callout-tip}
 always stable and decreasing for $dt<2\tau$
@@ -119,8 +225,68 @@ always stable and decreasing for $dt<2\tau$
 
 import numpy as np
 import matplotlib.pyplot as plt
+```
+
+```{python}
+#| output-location: column-fragment
+#| eval: true
+#| echo: true
+
+tau = 0.1
+dt = 0.05
+t = np.arange(0, 2.0, dt)
+Ae = np.ones_like(t)
+for i in range(1, len(t)):
+    Ae[i] = Ae[i-1] * (1-dt/tau)
+Ai = np.ones_like(t)
+for i in range(1, len(t)):
+    Ai[i] = Ai[i-1] / (1+dt/tau)
+Am = np.ones_like(t)
+for i in range(1, len(t)):
+    Am[i] = Am[i-1] * (1-dt/tau/2) / (1+dt/tau/2)
+plt.semilogy(t, np.exp(-t/tau), "-", label="analytic")
+plt.plot(t, Ae, "x", label="explicit")
+plt.plot(t, Ai, "+", label="implicit")
+plt.plot(t, Am, "o", label="mixed")
+plt.legend()
+plt.grid()
+```
+
+---
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
 
 tau = 0.2
+dt = 0.05
+t = np.arange(0, 2.0, dt)
+Ae = np.ones_like(t)
+for i in range(1, len(t)):
+    Ae[i] = Ae[i-1] * (1-dt/tau)
+Ai = np.ones_like(t)
+for i in range(1, len(t)):
+    Ai[i] = Ai[i-1] / (1+dt/tau)
+Am = np.ones_like(t)
+for i in range(1, len(t)):
+    Am[i] = Am[i-1] * (1-dt/tau/2) / (1+dt/tau/2)
+plt.semilogy(t, np.exp(-t/tau), "-", label="analytic")
+plt.plot(t, Ae, "x", label="explicit")
+plt.plot(t, Ai, "+", label="implicit")
+plt.plot(t, Am, "o", label="mixed")
+plt.legend()
+plt.grid()
+```
+
+---
+
+```{python}
+#| output-location: column
+#| eval: true
+#| echo: true
+
+tau = 0.1
 dt = 0.1
 t = np.arange(0, 2.0, dt)
 Ae = np.ones_like(t)
@@ -141,12 +307,37 @@ plt.grid()
 ```
 
 
-# Other equation types
+## Stability of parabolic PDE
 
+$$ \pdv{T}{t} - a \pdv[2]{T}{z} = \div\vb q_s $$
+
+Courant-Friedrichs-Lewy number: $CFL=\vb v\vdot \frac{\Delta t}{\Delta \vb r}=v_x\frac{\Delta t}{\Delta x} + v_y \frac{\Delta t}{\Delta y}$
+
+* more important for modelling wave or advection problems
+
+Explicit Euler method: DuFort-Frankel
+
+$$ \Delta t \le a \Delta x^2/4 $$
+
+<!--
+## Higher order time integration
+
+
+## Matrix exponential
+ -->
+
+
+# Equations in geophysics
+
+* [x] Eikonal equation (first order)
 * [x] Poisson equation (elliptic)
+* [ ] Helmholtz equation (elliptic)
 * [x] diffusion equation (parabolic)
 * [ ] wave equation (hyperbolic)
-* [ ] Helmholtz equation (elliptic)
+* [ ] Advection-dispersion equation
+
+$$ \pdv{u}{t}+\vb v\cdot\grad u - \div(a\grad u) = b u + f(\vb r, t) $$
+
 
 ## Hyberbolic equations
 
@@ -224,7 +415,7 @@ plt.grid()
 
 Derivative of Gaussian (Ricker wavelet)
 ```{python}
-#| output-location: column-fragment
+#| output-location: column
 #| eval: true
 #| echo: true
 l=5.0
@@ -242,7 +433,7 @@ plt.show()
 ## Time propagation
 
 ```{python}
-#| output-location: column-fragment
+#| output-location: column
 #| eval: true
 #| echo: true
 u_last=u
@@ -261,6 +452,13 @@ plt.plot(x,u,'k')
 
 ## {background-video="notebooks/wave.mp4" background-video-loop="true"}
 
+## {background-video="https://www.pygimli.org/videos/seismics.mp4" background-video-loop="true"}
+
+<!--
+## Seismic wave simulation
+
+{{< video https://www.pygimli.org/videos/seismics.mp4 autoplay="true" >}}
+ -->
 # Helmholtz equations
 
 e.g. from Fourier assumption $u=u_0 e^{\imath\omega t}$
